@@ -54,7 +54,9 @@ cd /var/www/magento && vendor/bin/phpstan analyse -c /var/www/module/phpstan.neo
   `create()` returns the created class, and extension attributes (`OrderExtensionInterface`, ...) with the methods of
   the attributes that the `etc/extension_attributes.xml` files of Magento and the installed modules declare (also
   modules in `app/code` and modules with their code in `src`)
-- `versions.php` adds what depends on the Magento version of the installation: before 2.4.8,
+- `versions.php` adds what depends on the Magento version of the installation: the classes of the mail libraries
+  that the installation does not have are not reported (Laminas Mail until 2.4.7, Symfony Mailer and Symfony Mime
+  since 2.4.8; modules support both with code for each); before 2.4.8,
   `AbstractModel::_init()` and `load()` do not declare their `LocalizedException`, so a tag that 2.4.8 needs is not
   reported as too wide there; before 2.4.9, `Escaper::escapeHtml()` declares `string|array` as result also for a
   string, `stubs/Escaper.stub` declares the types of 2.4.9; with all versions, `stubs/AbstractItem.stub` declares the

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.16
+
+### Added
+
+- The classes of the mail libraries that the Magento installation does not have are not reported: Laminas Mail
+  (`laminas/laminas-mail`, Magento 2.4.7 and older) and Symfony Mailer and Symfony Mime (`symfony/mailer`,
+  `symfony/mime`, Magento 2.4.8 and newer). Modules that send emails with all Magento versions have code for each
+  library, which only runs where it is installed.
+
 ## 1.2.15
 
 ### Added

@@ -13,6 +13,10 @@ declare(strict_types=1);
  * Before Magento 2.4.9 (magento/framework 103.0.9), Escaper::escapeHtml() declares string|array as result, also for a
  * string; stubs/Escaper.stub declares the types of 2.4.9.
  *
+ * The mail libraries differ: Magento 2.4.7 and older install Laminas Mail, 2.4.8 and newer Symfony Mailer and Symfony
+ * Mime. Modules support both with code for each, so the errors about the classes of a library that is not installed
+ * are ignored.
+ *
  * With all versions, stubs/AbstractItem.stub declares the parent item of a quote item as nullable, Magento declares it
  * as always set, and stubs/ConfigurableFinalPriceBox.stub declares the Exception that hasSpecialPrice() of configurable
  * price boxes throws since Magento 2.4.8.
@@ -36,6 +40,23 @@ if ($frameworkVersion !== '' && version_compare($frameworkVersion, '103.0.8', '<
         'message'         => '#^Method .+ has Magento\\\\Framework\\\\Exception\\\\LocalizedException in PHPDoc @throws tag but it\'s not thrown\.$#',
         'reportUnmatched' => false
     ];
+}
+
+// the mail libraries differ between the Magento versions: 2.4.7 and older install Laminas Mail, 2.4.8 and newer
+// Symfony Mailer and Symfony Mime; modules support both with code for each, which only runs if its library is installed
+$optionalPackages = [
+    'laminas/laminas-mail' => 'Laminas\\\\Mail\\\\',
+    'symfony/mailer'       => 'Symfony\\\\Component\\\\Mailer\\\\',
+    'symfony/mime'         => 'Symfony\\\\Component\\\\Mime\\\\'
+];
+
+foreach ($optionalPackages as $package => $namespacePattern) {
+    if ($installed !== [] && !isset($installed['versions'][$package])) {
+        $ignoreErrors[] = [
+            'message'         => '#' . $namespacePattern . '#',
+            'reportUnmatched' => false
+        ];
+    }
 }
 
 $stubFiles = [__DIR__ . '/stubs/AbstractItem.stub', __DIR__ . '/stubs/ConfigurableFinalPriceBox.stub'];
