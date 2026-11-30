@@ -67,6 +67,8 @@ rules:
     - Infrangible\PhpStan\SameParameterValueRule
     # a variable that is assigned once and then only passed by value to one closure
     - Infrangible\PhpStan\VariableOnlyUsedInClosureRule
+    # a loop over the keys of an array literal with numeric string keys, which PHP turns into integers
+    - Infrangible\PhpStan\NumericStringKeyLoopRule
 services:
     # the methods of parent classes that methods override, the unused parameters and the suppressions of unused
     # parameters, for UnusedParameterRule and RedundantUnusedParameterSuppressionRule

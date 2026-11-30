@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.17
+
+### Added
+
+- `NumericStringKeyLoopRule`: a loop over the keys of an array literal with numeric string or bool keys, like
+  `foreach (['30' => 30] as $value => $days)`. PHP turns the keys into integers, so using the key as string or bool
+  needs a cast, which PhpStorm reports as "Type cast is redundant", because it types the key from the literal. Loop
+  over a list of pairs, like `foreach ([['30', 30]] as [$value, $days])`.
+
 ## 1.2.16
 
 ### Added

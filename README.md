@@ -115,6 +115,9 @@ Each rule reports what a PhpStorm inspection reports, with the message of PhpSto
 - `SameParameterValueRule`: a parameter of a private method that all calls of the method pass the same constant value,
   like `createResource([7])` ("Parameter's value is always '[7]'"; use the value in the method). Methods that are also
   used as callables or named in strings are skipped
+- `NumericStringKeyLoopRule`: a loop over the keys of an array literal with numeric string or bool keys, like
+  `foreach (['30' => 30] as $value => $days)` (PHP turns the keys into integers, so PHPStan needs `(string)$value`,
+  which PhpStorm reports as "Type cast is redundant"; loop over a list of pairs like `[['30', 30]]`)
 - `MockObjectWithoutExpectationsRule`: a test class that creates mock objects of PHPUnit without configuring any
   expectation (`expects()` or `with()`) and without the attribute `#[AllowMockObjectsWithoutExpectations]`. PHPUnit 12,
   used in CI with PHP 8.5, reports a notice for every such test, older versions do not; use `createStub()` or add the
