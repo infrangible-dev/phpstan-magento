@@ -96,9 +96,10 @@ Each rule reports what a PhpStorm inspection reports, with the message of PhpSto
 - `NarrowedPropertyAccessRule`: a property or method of the value of a property that only exists after an
   `instanceof` check of the property ("Potentially polymorphic call"; PhpStorm only narrows variables and properties
   of `$this`, assign the property to a variable first)
-- `RedundantVarTagRule`: an inline `@var` tag of an assignment that specifies the type the assigned value already
-  has, also by docblock ("@var tag specifies the type already inferred from source code"; not for calls with template
-  types, which can depend on the Magento version, like `createBlock()` since 2.4.9)
+- `RedundantVarTagRule`: an inline `@var` tag of an assignment or a `foreach` loop that specifies the type the
+  assigned value or the values of the loop already have, also by docblock ("@var tag specifies the type already
+  inferred from source code"; not for calls with template types, which can depend on the Magento version, like
+  `createBlock()` since 2.4.9)
 - `TestDoubleInClosureRule`: a test double of PHPUnit created inside a closure (PhpStorm does not resolve the type of
   `createStub()` of a generated factory there and reports "Expected parameter of type 'XFactory', 'object&Stub|Stub'
   provided"; create it outside, for example in a helper method)

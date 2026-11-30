@@ -22,14 +22,15 @@ use PHPStan\Type\FileTypeMapper;
 use PHPStan\Type\VerbosityLevel;
 
 /**
- * An inline var tag of an assignment that specifies the type that the assigned value already has.
+ * An inline var tag of an assignment or a foreach loop that specifies the type that the assigned value (the values of
+ * the loop) already has.
  *
  * PhpStorm reports it as "var tag specifies the type already inferred from source code" (with "@" before "var"). Like
  * PhpStorm, the declared types count, also those of docblocks, for example a var tag "Item[] $items" above
  * "$items = $quote->getAllVisibleItems();".
  * Not for calls of functions with template types, whose declaration can depend on the version of Magento.
  *
- * @implements Rule<Stmt\Expression>
+ * @implements Rule<Stmt>
  */
 class RedundantVarTagRule implements Rule
 {
@@ -41,11 +42,11 @@ class RedundantVarTagRule implements Rule
 
     public function getNodeType(): string
     {
-        return Stmt\Expression::class;
+        return Stmt::class;
     }
 
     /**
-     * @param Stmt\Expression $node
+     * @param Stmt $node
      * @param Scope $scope
      *
      * @return list<IdentifierRuleError>
@@ -53,13 +54,23 @@ class RedundantVarTagRule implements Rule
     public function processNode(Node $node, Scope $scope): array
     {
         $docComment = $node->getDocComment();
-        $assign = $node->expr;
 
-        if ($docComment === null || ! $assign instanceof Expr\Assign) {
+        $assign = $node instanceof Stmt\Expression ? $node->expr : null;
+
+        if ($assign instanceof Expr\Assign) {
+            $variable = $assign->var;
+            $expression = $assign->expr;
+        } elseif ($node instanceof Stmt\Foreach_) {
+            $variable = $node->valueVar;
+            $expression = $node->expr;
+        } else {
             return [];
         }
 
-        $variable = $assign->var;
+        if ($docComment === null) {
+            return [];
+        }
+
         $variableName = $variable instanceof Expr\Variable ? $variable->name : null;
 
         if (! is_string($variableName)) {
@@ -78,12 +89,13 @@ class RedundantVarTagRule implements Rule
             return [];
         }
 
-        if ($this->callsGenericFunction($assign->expr, $scope)) {
+        if ($this->callsGenericFunction($expression, $scope)) {
             return [];
         }
 
         $varType = $varTags[ $variableName ]->getType();
-        $valueType = $scope->getType($assign->expr);
+        $valueType = $node instanceof Stmt\Foreach_ ? $scope->getType($expression)->getIterableValueType() :
+            $scope->getType($expression);
 
         if (! $varType->isSuperTypeOf($valueType)->yes() || ! $valueType->isSuperTypeOf($varType)->yes()) {
             return [];
@@ -92,8 +104,9 @@ class RedundantVarTagRule implements Rule
         return [
             RuleErrorBuilder::message(
                 sprintf(
-                    'The @var tag of $%s is redundant, the assigned value already has the type %s.',
+                    'The @var tag of $%s is redundant, the %s already has the type %s.',
                     $variableName,
+                    $node instanceof Stmt\Foreach_ ? 'value of the loop' : 'assigned value',
                     $valueType->describe(VerbosityLevel::typeOnly())
                 )
             )->identifier('infrangible.redundantVarTag')->build()

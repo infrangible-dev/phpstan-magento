@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.18
+
+### Changed
+
+- `RedundantVarTagRule` also reports an inline `@var` tag above a `foreach` loop that specifies the type the values of
+  the loop already have, like `/** @var Attribute $attribute */` above `foreach ($object->getAttributes() as
+  $attribute)` when `getAttributes()` returns `Attribute[]` (PhpStorm: "@var tag specifies the type already inferred
+  from source code").
+
 ## 1.2.17
 
 ### Added
