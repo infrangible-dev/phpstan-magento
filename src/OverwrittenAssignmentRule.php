@@ -23,8 +23,10 @@ use PHPStan\Rules\RuleErrorBuilder;
 /**
  * An assignment to a variable whose value is overwritten before it is read.
  * PhpStorm reports it as "Unused local variable. The value of the variable is overwritten immediately". Reported are
- * two cases: the next statement that uses the variable assigns it without reading it first, or the variable is first
- * assigned by a statement of a loop body and not used after the loop (the loop never reads the first value). Functions
+ * three cases: the next statement that uses the variable assigns it without reading it first, the variable is first
+ * assigned by a statement of a loop body and not used after the loop (the loop never reads the first value), or the
+ * branches of an if statement that use the variable assign it first, without reading it in a condition, and it is not
+ * used after the if statement (like "$changed = false; if ($x) { $changed = f(); ... }"). Functions
  * with references, compact(), extract(), get_defined_vars() or variable variables are skipped.
  * @implements Rule<FunctionLike>
  */
@@ -96,7 +98,7 @@ class OverwrittenAssignmentRule implements Rule
                 }
 
                 if ($this->getAssignedVariable($next) === $name ||
-                    ($this->overwritesInLoop($next, $name) &&
+                    (($this->overwritesInLoop($next, $name) || $this->overwritesInIf($next, $name)) &&
                         ! $this->usesAny(array_slice($rest, $restIndex + 1), $name))) {
 
                     $found[ $stmt->getStartLine() ] = $name;
@@ -147,6 +149,54 @@ class OverwrittenAssignmentRule implements Rule
         }
 
         return false;
+    }
+
+    /**
+     * Checks if the statement is an if statement whose conditions do not read the variable and whose branches assign it
+     * in the first statement that uses it, in at least one branch.
+     *
+     * @param Stmt $stmt
+     * @param string $name
+     *
+     * @return bool
+     */
+    private function overwritesInIf(Stmt $stmt, string $name): bool
+    {
+        if (! $stmt instanceof Stmt\If_) {
+            return false;
+        }
+
+        $branches = [[$stmt->cond, $stmt->stmts]];
+
+        foreach ($stmt->elseifs as $elseIf) {
+            $branches[] = [$elseIf->cond, $elseIf->stmts];
+        }
+
+        if ($stmt->else !== null) {
+            $branches[] = [null, $stmt->else->stmts];
+        }
+
+        $assigns = false;
+
+        foreach ($branches as [$condition, $branchStmts]) {
+            if ($this->usesNullable($condition, $name)) {
+                return false;
+            }
+
+            foreach ($branchStmts as $branchStmt) {
+                if ($this->uses($branchStmt, $name)) {
+                    if ($this->getAssignedVariable($branchStmt) !== $name) {
+                        return false;
+                    }
+
+                    $assigns = true;
+
+                    break;
+                }
+            }
+        }
+
+        return $assigns;
     }
 
     /**

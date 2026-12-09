@@ -145,7 +145,9 @@ Each rule reports what a PhpStorm inspection reports, with the message of PhpSto
   other objects, assert the state through the object that changed it)
 - `OverwrittenAssignmentRule`: an assignment to a variable whose value is overwritten before it is read ("Unused local
   variable. The value of the variable is overwritten immediately"): the next statement that uses the variable assigns
-  it, or the first statement of a loop body that uses it assigns it and the variable is not used after the loop.
+  it, or the first statement of a loop body that uses it assigns it and the variable is not used after the loop, or
+  the branches of an if statement that use it assign it first, its conditions do not read it and it is not used after
+  the if statement.
 - `UnthrownReflectionExceptionRule` (with `ReflectionThrowsTagCollector` and `ReflectionThrowingCallCollector`):
   `ReflectionException` in the throws tag of a test method that calls nothing which declares it ("Exception
   'ReflectionException' is never thrown in the function"); PHPStan's own check of these tags is off for tests, since it

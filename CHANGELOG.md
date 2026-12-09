@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.20
+
+### Changed
+
+- `OverwrittenAssignmentRule` also reports a value that an if statement overwrites: the branches that use the
+  variable assign it first, the conditions do not read it, and nothing after the if statement uses it, like
+  `$hasChanges = false; if ($x) { $hasChanges = f(); if ($hasChanges) { ... } }` (PhpStorm: "Unused local variable.
+  The value of the variable is overwritten immediately").
+
 ## 1.2.19
 
 ### Added
