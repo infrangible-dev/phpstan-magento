@@ -61,8 +61,10 @@ jobs:
         if: matrix.conventions
         run: |
           # Rector reports code that the syntax of PHP 8.1 writes shorter, with the dependencies of the package
+          # Rector 2.8 fails with PHPStan 2.4 on classes with @phpstan-type tags, so PHPStan stays at 2.3
           mkdir -p "${RUNNER_TEMP}/rector"
-          composer require --no-interaction --no-progress --working-dir "${RUNNER_TEMP}/rector" "rector/rector:~2.8.0"
+          composer require --no-interaction --no-progress --working-dir "${RUNNER_TEMP}/rector" "rector/rector:~2.8.0" \
+            "phpstan/phpstan:~2.3.0"
           workflows/tools/check-php-syntax.sh package package "${RUNNER_TEMP}/rector/vendor/bin/rector"
 
       - name: Duplicated code
