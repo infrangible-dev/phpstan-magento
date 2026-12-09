@@ -74,7 +74,8 @@ Each rule reports what a PhpStorm inspection reports, with the message of PhpSto
 - `DefaultArgumentRule`: a literal as last argument that is the default value of the parameter ("Argument matches the
   parameter's default value")
 - `OwnThrowsRule`: checked exceptions have to be in the `@throws` tag of the method itself, also when a parent method
-  declares them (PHPStan inherits the tag, PhpStorm does not, for example in constructors of Magento models)
+  declares them (PHPStan inherits the tag, PhpStorm does not, for example in constructors of Magento models), and a
+  `Throwable` that a called method declares, which PHPStan never reports itself
 - `NeverThrownCatchRule`: a catch of a checked exception that no call of the try block declares ("Exception is never
   thrown in the corresponding try block"; not for `Exception` and `Throwable`, and not with
   `@noinspection PhpRedundantCatchClauseInspection` on the method or the try)

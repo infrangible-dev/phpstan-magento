@@ -19,13 +19,15 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\FileTypeMapper;
 use PHPStan\Type\ObjectType;
+use Throwable;
 
 /**
  * Checked exceptions that a method lets through have to be declared in its own throws tag.
  *
  * PHPStan inherits the throws tag of the parent method (for example of the constructor of Magento's models), PhpStorm
  * does not: it reports "PHPDoc comment doesn't contain all the necessary throws tags" for the method. Exceptions that
- * are not declared at all are reported by PHPStan itself (exceptions.check.missingCheckedExceptionInThrows). Like in
+ * are not declared at all are reported by PHPStan itself (exceptions.check.missingCheckedExceptionInThrows), except
+ * Throwable, which PHPStan never reports and PhpStorm does ("Unhandled \Throwable"): this rule reports it. Like in
  * PhpStorm, only exceptions that the called methods declare themselves count, not inherited ones.
  *
  * @implements Rule<MethodReturnStatementsNode>
@@ -53,10 +55,6 @@ class OwnThrowsRule implements Rule
     {
         $method = $node->getMethodReflection();
         $inheritedThrowType = $method->getThrowType();
-
-        if ($inheritedThrowType === null) {
-            return [];
-        }
 
         $ownThrowType = null;
         $docComment = $node->getDocComment();
@@ -91,9 +89,12 @@ class OwnThrowsRule implements Rule
                 }
 
                 $exceptionType = new ObjectType($className);
+                $isThrowable = $className === Throwable::class;
 
-                // not declared at all: PHPStan reports it itself
-                if (! $inheritedThrowType->isSuperTypeOf($exceptionType)->yes()) {
+                // not declared at all: PHPStan reports it itself, except Throwable, which it never reports
+                if (! $isThrowable &&
+                    ($inheritedThrowType === null || ! $inheritedThrowType->isSuperTypeOf($exceptionType)->yes())) {
+
                     continue;
                 }
 
@@ -103,15 +104,26 @@ class OwnThrowsRule implements Rule
 
                 $reported[ $className ] = true;
 
-                $errors[] = RuleErrorBuilder::message(
+                $message = $isThrowable && ($inheritedThrowType === null ||
+                    ! $inheritedThrowType->isSuperTypeOf($exceptionType)->yes()) ?
+                    sprintf(
+                        'Method %s::%s() lets through Throwable, which a called method declares; PHPStan does not ' .
+                        'report it, PhpStorm requires it in the @throws tag of the method ("Unhandled \\Throwable").',
+                        $method->getDeclaringClass()->getDisplayName(),
+                        $method->getName()
+                    ) :
                     sprintf(
                         'Method %s::%s() throws checked exception %s, which is only declared in the PHPDoc of a ' .
                         'parent method; PhpStorm requires it in the @throws tag of the method itself.',
                         $method->getDeclaringClass()->getDisplayName(),
                         $method->getName(),
                         $className
-                    )
-                )->identifier('infrangible.ownThrows')->line($throwPoint->getNode()->getStartLine())->build();
+                    );
+
+                $errors[] = RuleErrorBuilder::message($message)
+                    ->identifier('infrangible.ownThrows')
+                    ->line($throwPoint->getNode()->getStartLine())
+                    ->build();
             }
         }
 

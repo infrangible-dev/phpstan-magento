@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.22
+
+### Changed
+
+- `OwnThrowsRule` also reports a `Throwable` that a called method declares and the calling method does not: PHPStan
+  never reports a bare `Throwable` as missing, PhpStorm does ("Unhandled \Throwable", "PHPDoc comment doesn't contain
+  all the necessary @throws tags").
+
 ## 1.2.21
 
 ### Added
