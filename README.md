@@ -157,6 +157,11 @@ Each rule reports what a PhpStorm inspection reports, with the message of PhpSto
   template types ("Return type does not match the declared"; create the test doubles where they are used)
 - `MissingReturnTypeRule`: a method without native return type, also in interfaces and traits ("Missing function's
   return type declaration"; not for constructors, destructors, `__clone()` and methods that return a resource).
+- `NarrowableMixedReturnTypeRule` (with `NarrowableMixedReturnTypeCollector`): a method with the native return type
+  `mixed` whose returned values all have a type that PHP can declare, like `return 1;` ("Type can be narrowed to
+  'int'"; not for methods that a subclass in the analysed code overrides, values of unknown type, `$this` and template
+  types; a method that can end without return also returns null; keep `mixed` with
+  `@noinspection PhpMixedReturnTypeCanBeReducedInspection`)
 
 `PhpStormThrowTypeExtension` adds the checked exceptions that the PHP stubs of PhpStorm declare to PHP's functions and
 methods, for example `DOMException` of `DOMDocument::saveXML()`, so that missing `@throws` tags are reported as in

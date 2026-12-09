@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.19
+
+### Added
+
+- `NarrowableMixedReturnTypeRule`: a method with the native return type `mixed` whose returned values all have a type
+  that PHP can declare, like `protected function getPriceQty(array $price): mixed { return 1; }` (PhpStorm: "Type can
+  be narrowed to 'int'"). Methods that a subclass in the analysed code overrides are not reported, and a method keeps
+  `mixed` with `@noinspection PhpMixedReturnTypeCanBeReducedInspection`.
+
 ## 1.2.18
 
 ### Changed
