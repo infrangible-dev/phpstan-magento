@@ -18,7 +18,7 @@ parameters:
 rules:
     # a literal as last argument that is the default value of the parameter
     - Infrangible\PhpStan\DefaultArgumentRule
-    # a foreach loop that only fills an empty array with one value per element
+    # a foreach loop that only fills an empty array with one value per element, or keeps the elements of a condition
     - Infrangible\PhpStan\LoopToArrayMapRule
     # a method without native return type, unless it returns a resource
     - Infrangible\PhpStan\MissingReturnTypeRule
@@ -28,6 +28,8 @@ rules:
     - Infrangible\PhpStan\OverwrittenAssignmentRule
     # a call of a magic method of __call(), also one declared by a @method tag, instead of getData() or setData()
     - Infrangible\PhpStan\MagicMethodCallRule
+    # a cast to string where PHP converts the value to a string anyway (sprintf() "%s", concatenation, echo)
+    - Infrangible\PhpStan\UnnecessaryStringCastRule
     # a constructor that does not call the constructor of its parent class
     - Infrangible\PhpStan\MissingParentConstructorCallRule
     # a configured method of a test double of a generated extension attributes interface, which the unit test bootstrap

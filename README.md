@@ -90,7 +90,8 @@ Each rule reports what a PhpStorm inspection reports, with the message of PhpSto
   `assertInstanceOf()` ("Condition is always 'true' because '$x' is evaluated at this point"; declare the needed
   methods in the interface instead)
 - `LoopToArrayMapRule`: a foreach loop directly after `$x = [];` that only assigns one value per element to `$x[]` or
-  `$x[$key]` ("Loop can be converted to an 'array_map()' call")
+  `$x[$key]` ("Loop can be converted to an 'array_map()' call"), or whose only statement is an `if` without `else`
+  that only assigns `$x[$key] = $value` ("Loop can be converted to an 'array_filter()' call")
 - `RedundantUnusedParameterSuppressionRule`: `@noinspection PhpUnusedParameterInspection` on a method that overrides
   or implements a method of a parent class or an interface, that a subclass in the analysed code overrides, or that
   uses all its parameters ("Redundant suppression"; PhpStorm reports no unused parameters of such methods)
@@ -163,6 +164,10 @@ Each rule reports what a PhpStorm inspection reports, with the message of PhpSto
 - `UnnecessaryBoolCastRule`: a cast to `bool` or `boolval()` where PHP converts the value to bool itself: the
   conditions of `if`, `elseif`, `while`, `do-while` and of a ternary expression, the operands of `&&`, `||`, `and`,
   `or`, `xor` and `!` ("Unnecessary cast to '(bool)$x'"; not for the short ternary `?:`, which returns the condition)
+- `UnnecessaryStringCastRule`: a cast to `string` where PHP converts the value to a string itself: the values of plain
+  `%s` placeholders of `sprintf()` and `printf()` with a literal format, the operands of `.` and `.=`, and the values of
+  `echo` and `print` ("Unnecessary cast to '(string)$x'"; only for scalar values, null and `Stringable` objects, which
+  PHPStan accepts without the cast)
 - `NarrowableMixedReturnTypeRule` (with `NarrowableMixedReturnTypeCollector`): a method with the native return type
   `mixed` whose returned values all have a type that PHP can declare, like `return 1;` ("Type can be narrowed to
   'int'"; not for methods that a subclass in the analysed code overrides, values of unknown type, `$this` and template

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.2.23
+
+### Added
+
+- `UnnecessaryStringCastRule`: a cast to `string` where PHP converts the value to a string itself, like
+  `sprintf('Unknown country: %s', (string)$country)` or `'a' . (string)$id` (PhpStorm: "Unnecessary cast to
+  '(string)$country'"). Only scalar values, null and `Stringable` objects are reported, which PHPStan accepts without
+  the cast.
+
+### Changed
+
+- `LoopToArrayMapRule` also reports a foreach loop directly after `$x = [];` whose only statement is an `if` without
+  `else` that only assigns `$x[$key] = $value` (PhpStorm: "Loop can be converted to an 'array_filter()' call").
+
 ## 1.2.22
 
 ### Changed

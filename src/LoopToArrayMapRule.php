@@ -21,11 +21,13 @@ use PHPStan\Rules\RuleErrorBuilder;
 
 /**
  * A foreach loop that only fills an array, which was empty before the loop, with one value per element can be an
- * array_map() call.
+ * array_map() call, and a loop that only keeps some elements with their keys an array_filter() call.
  *
- * PhpStorm reports it as "Loop can be converted to an 'array_map()' call". Reported are loops directly after
- * "$x = [];" whose only statement is "$x[] = ..." or "$x[$key] = ..." with the key of the loop, where the value does
- * not use the key and the array itself, and only loops over arrays (array_map() does not take other iterables).
+ * PhpStorm reports them as "Loop can be converted to an 'array_map()' call" and "Loop can be converted to an
+ * 'array_filter()' call". Reported are loops directly after "$x = [];" whose only statement is "$x[] = ..." or
+ * "$x[$key] = ..." with the key of the loop, where the value does not use the key and the array itself, or whose only
+ * statement is an if statement without else that only assigns "$x[$key] = $value" with the key and value of the loop
+ * and whose condition does not use the array. Only loops over arrays count (both functions take no other iterables).
  *
  * The statements before a loop are only known to its method, the type of the loop only in the scope of the loop: the
  * rule finds the loops when PHPStan passes the method, before its statements, and checks their type afterwards.
@@ -34,7 +36,7 @@ use PHPStan\Rules\RuleErrorBuilder;
  */
 class LoopToArrayMapRule implements Rule
 {
-    /** @var \WeakMap<Stmt\Foreach_, true> loops that only fill an empty array */
+    /** @var \WeakMap<Stmt\Foreach_, string> loops that only fill an empty array, with the function they can be */
     private \WeakMap $mapLoops;
 
     public function __construct()
@@ -60,9 +62,12 @@ class LoopToArrayMapRule implements Rule
                 return [];
             }
 
+            $function = $this->mapLoops[ $node ];
+            $identifier = $function === 'array_filter' ? 'infrangible.loopToArrayFilter' : 'infrangible.loopToArrayMap';
+
             return [
-                RuleErrorBuilder::message('The loop can be converted to an array_map() call.')
-                    ->identifier('infrangible.loopToArrayMap')
+                RuleErrorBuilder::message(sprintf('The loop can be converted to an %s() call.', $function))
+                    ->identifier($identifier)
                     ->build()
             ];
         }
@@ -99,10 +104,14 @@ class LoopToArrayMapRule implements Rule
             $statements = array_values($statements);
 
             foreach ($statements as $index => $statement) {
-                if ($index > 0 && $statement instanceof Stmt\Foreach_ &&
-                    $this->isMapLoop($statements[ $index - 1 ], $statement)) {
+                if ($index === 0 || ! $statement instanceof Stmt\Foreach_) {
+                    continue;
+                }
 
-                    $this->mapLoops[ $statement ] = true;
+                if ($this->isMapLoop($statements[ $index - 1 ], $statement)) {
+                    $this->mapLoops[ $statement ] = 'array_map';
+                } elseif ($this->isFilterLoop($statements[ $index - 1 ], $statement)) {
+                    $this->mapLoops[ $statement ] = 'array_filter';
                 }
             }
         }
@@ -180,6 +189,51 @@ class LoopToArrayMapRule implements Rule
 
         return ! in_array($arrayName, $usedNames, true) &&
             ($keyName === null || ! in_array($keyName, $usedNames, true));
+    }
+
+    /**
+     * Checks if the loop only keeps the elements of a condition with their keys in the array that the previous
+     * statement set to an empty array.
+     *
+     * @param Node $previous
+     * @param Stmt\Foreach_ $loop
+     *
+     * @return bool
+     */
+    private function isFilterLoop(Node $previous, Stmt\Foreach_ $loop): bool
+    {
+        $arrayName = $this->getEmptyArrayName($previous);
+        $key = $loop->keyVar;
+        $value = $loop->valueVar;
+        $condition = count($loop->stmts) === 1 ? $loop->stmts[ 0 ] : null;
+
+        if ($arrayName === null || $loop->byRef || ! $key instanceof Expr\Variable || ! is_string($key->name) ||
+            ! $value instanceof Expr\Variable || ! is_string($value->name) || ! $condition instanceof Stmt\If_ ||
+            count($condition->elseifs) !== 0 || $condition->else !== null || count($condition->stmts) !== 1) {
+
+            return false;
+        }
+
+        $statement = $condition->stmts[ 0 ];
+        $assign = $statement instanceof Stmt\Expression ? $statement->expr : null;
+        $target = $assign instanceof Expr\Assign ? $assign->var : null;
+        $array = $target instanceof Expr\ArrayDimFetch ? $target->var : null;
+        $dimension = $target instanceof Expr\ArrayDimFetch ? $target->dim : null;
+        $assignedValue = $assign instanceof Expr\Assign ? $assign->expr : null;
+
+        if (! $array instanceof Expr\Variable || $array->name !== $arrayName ||
+            ! $dimension instanceof Expr\Variable || $dimension->name !== $key->name ||
+            ! $assignedValue instanceof Expr\Variable || $assignedValue->name !== $value->name) {
+
+            return false;
+        }
+
+        $arrayUses = (new NodeFinder())->find(
+            $condition->cond,
+            static fn(Node $node): bool => $node instanceof Expr\Variable && $node->name === $arrayName
+        );
+
+        return count($arrayUses) === 0;
     }
 
     /**
