@@ -159,6 +159,9 @@ Each rule reports what a PhpStorm inspection reports, with the message of PhpSto
   template types ("Return type does not match the declared"; create the test doubles where they are used)
 - `MissingReturnTypeRule`: a method without native return type, also in interfaces and traits ("Missing function's
   return type declaration"; not for constructors, destructors, `__clone()` and methods that return a resource).
+- `UnnecessaryBoolCastRule`: a cast to `bool` or `boolval()` where PHP converts the value to bool itself: the
+  conditions of `if`, `elseif`, `while`, `do-while` and of a ternary expression, the operands of `&&`, `||`, `and`,
+  `or`, `xor` and `!` ("Unnecessary cast to '(bool)$x'"; not for the short ternary `?:`, which returns the condition)
 - `NarrowableMixedReturnTypeRule` (with `NarrowableMixedReturnTypeCollector`): a method with the native return type
   `mixed` whose returned values all have a type that PHP can declare, like `return 1;` ("Type can be narrowed to
   'int'"; not for methods that a subclass in the analysed code overrides, values of unknown type, `$this` and template

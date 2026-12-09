@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.21
+
+### Added
+
+- `UnnecessaryBoolCastRule`: a cast to `bool` or a call of `boolval()` in a condition (`if`, `elseif`, `while`,
+  `do-while`, ternary) or as operand of a logical operator or `!`, where PHP converts the value to bool itself, like
+  `(bool)($image['disabled'] ?? false) ? 1 : 0` (PhpStorm: "Unnecessary cast to '(bool)(...)'").
+
 ## 1.2.20
 
 ### Changed
