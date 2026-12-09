@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.24
+
+### Fixed
+
+- `PhpStormThrowTypeExtension`: an exception class that does not exist in the analysed PHP version counts as
+  `Exception`. PHPStan declares `Random\RandomException` for `random_int()` and `random_bytes()` also with PHP 8.1,
+  where the class does not exist and the functions throw `Exception`, so `@throws Exception` did not cover the call
+  with PHP 8.1 only.
+
 ## 1.2.23
 
 ### Added

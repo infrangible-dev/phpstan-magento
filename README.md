@@ -179,7 +179,8 @@ methods, for example `DOMException` of `DOMDocument::saveXML()`, so that missing
 PhpStorm ("PHPDoc comment doesn't contain all the necessary @throws tags"). For other code it counts only the
 exceptions of the called method's own `@throws` tag (or of its parent with `@inheritDoc`), not those PHPStan inherits
 from a parent method, which PhpStorm reports as "Exception is never thrown in the function" (for example
-`Collection::addFieldToFilter()` for its override in `AbstractDb`).
+`Collection::addFieldToFilter()` for its override in `AbstractDb`). An exception class that does not exist in the
+analysed PHP version counts as `Exception`, for example `Random\RandomException` of `random_int()` with PHP 8.1.
 
 `tools/generate-phpstorm-throws.py <phpstorm-stubs>` generates its list `src/phpstorm-throws.php` (also the functions
 with results that can be false or null, and the parent classes of the classes that inherit listed methods) from a

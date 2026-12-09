@@ -154,7 +154,13 @@ class PhpStormThrowTypeExtension implements
     }
 
     /**
-     * Returns the throw type with the exceptions that exist in the analysed PHP version.
+     * Returns the throw type with the exceptions of the stubs, for the analysed PHP version.
+     *
+     * An exception class that does not exist in the analysed PHP version counts as Exception: the functions of newer
+     * versions have new classes for exceptions that they threw as Exception before, for example random_int() throws
+     * Random\RandomException since PHP 8.2 and Exception in PHP 8.1, where PHPStan still declares the new class. Else
+     * a throws tag with Exception would not cover the call with PHP 8.1, and one with RandomException names an unknown
+     * class.
      *
      * @param Type|null $throwType
      * @param list<string> $exceptionNames
@@ -163,15 +169,43 @@ class PhpStormThrowTypeExtension implements
      */
     private function combine(?Type $throwType, array $exceptionNames): ?Type
     {
-        $types = $throwType === null ? [] : [$throwType];
+        $classNames = $throwType === null ? [] : $throwType->getObjectClassNames();
 
-        foreach ($exceptionNames as $exceptionName) {
-            if ($this->reflectionProvider->hasClass($exceptionName)) {
-                $types[] = new ObjectType($this->reflectionProvider->getClass($exceptionName)->getName());
-            }
+        if ($throwType !== null && count($classNames) === 0) {
+            return $throwType;
         }
 
+        $types = array_map(
+            fn(string $exceptionName): ObjectType => new ObjectType($this->getExceptionClassName($exceptionName)),
+            array_merge($classNames, $exceptionNames)
+        );
+
         return count($types) === 0 ? null : TypeCombinator::union(...$types);
+    }
+
+    /**
+     * Returns the name of the exception class, or Exception if the class does not exist in the analysed PHP version.
+     *
+     * PHPStan knows the classes of newer PHP versions from its stubs, but cannot read their parents.
+     *
+     * @param string $exceptionName
+     *
+     * @return string
+     */
+    private function getExceptionClassName(string $exceptionName): string
+    {
+        if (! $this->reflectionProvider->hasClass($exceptionName)) {
+            return \Exception::class;
+        }
+
+        try {
+            $exceptionClass = $this->reflectionProvider->getClass($exceptionName);
+
+            return $exceptionClass->implementsInterface(\Throwable::class) ?
+                $exceptionClass->getName() : \Exception::class;
+        } catch (\Throwable) {
+            return \Exception::class;
+        }
     }
 
     /**
