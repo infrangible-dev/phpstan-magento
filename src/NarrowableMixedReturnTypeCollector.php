@@ -130,7 +130,7 @@ class NarrowableMixedReturnTypeCollector implements Collector
     /**
      * Returns the native type that PHP 8.1 can declare for the type, null if there is none narrower than mixed.
      *
-     * Also used by NarrowableMixedClosureReturnTypeRule.
+     * Also used by NarrowableMixedFunctionReturnType.
      *
      * @param Type $type
      *

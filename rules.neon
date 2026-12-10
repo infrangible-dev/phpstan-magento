@@ -76,6 +76,7 @@ rules:
     - Infrangible\PhpStan\NarrowableMixedReturnTypeRule
     # a closure or arrow function with the native return type mixed whose returned values all have a narrower type
     - Infrangible\PhpStan\NarrowableMixedClosureReturnTypeRule
+    - Infrangible\PhpStan\NarrowableMixedArrowFunctionReturnTypeRule
     # a cast to bool or boolval() in a condition or an operand of a logical operator, which PHP converts to bool anyway
     - Infrangible\PhpStan\UnnecessaryBoolCastRule
 services:

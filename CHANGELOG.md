@@ -4,7 +4,8 @@
 
 ### Added
 
-- `NarrowableMixedClosureReturnTypeRule`: a closure or arrow function with the native return type `mixed` whose
+- `NarrowableMixedClosureReturnTypeRule` and `NarrowableMixedArrowFunctionReturnTypeRule`: a closure or arrow
+  function with the native return type `mixed` whose
   returned values all have a type that PHP can declare, like the callback of a test double
   `fn(string $key): mixed => $key === 'a' ? [] : null` (PhpStorm: "Type can be narrowed to '?array'"), as
   `NarrowableMixedReturnTypeRule` does for methods.

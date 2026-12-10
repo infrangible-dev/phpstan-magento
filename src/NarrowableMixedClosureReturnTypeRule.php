@@ -11,100 +11,38 @@ declare(strict_types=1);
 namespace Infrangible\PhpStan;
 
 use PhpParser\Node;
-use PhpParser\Node\Expr\ArrowFunction;
-use PhpParser\Node\Expr\Closure;
-use PhpParser\Node\Identifier;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\ClosureReturnStatementsNode;
-use PHPStan\Node\InArrowFunctionNode;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
-use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\NullType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 
 /**
- * A closure or arrow function with the native return type mixed whose returned values all have a narrower type that
- * PHP can declare, like NarrowableMixedReturnTypeRule for methods.
+ * A closure with the native return type mixed whose returned values all have a narrower type that PHP can declare,
+ * see NarrowableMixedFunctionReturnType.
  *
- * PhpStorm reports it as "Type can be narrowed to '?array'", for example for the callback of a test double declared
- * with "fn(string $key): mixed => $key === 'a' ? [] : null". Keep mixed with "@noinspection
- * PhpMixedReturnTypeCanBeReducedInspection" in a docblock of the closure.
- *
- * @implements Rule<Node>
+ * @implements Rule<ClosureReturnStatementsNode>
  */
 class NarrowableMixedClosureReturnTypeRule implements Rule
 {
-    private NarrowableMixedReturnTypeCollector $typeHints;
-
-    public function __construct()
-    {
-        $this->typeHints = new NarrowableMixedReturnTypeCollector();
-    }
+    use NarrowableMixedFunctionReturnType;
 
     public function getNodeType(): string
     {
-        return Node::class;
+        return ClosureReturnStatementsNode::class;
     }
 
     /**
-     * @param Node $node
+     * @param ClosureReturnStatementsNode $node
      * @param Scope $scope
      *
      * @return list<IdentifierRuleError>
      */
     public function processNode(Node $node, Scope $scope): array
     {
-        if ($node instanceof InArrowFunctionNode) {
-            $function = $node->getOriginalNode();
-            $type = $scope->getType($function->expr);
-        } elseif ($node instanceof ClosureReturnStatementsNode) {
-            $function = $node->getClosureExpr();
-            $type = $this->getClosureReturnType($node);
-        } else {
-            return [];
-        }
-
-        if (! $this->isDeclaredMixed($function) || $type === null) {
-            return [];
-        }
-
-        $hint = $this->typeHints->getTypeHint($type);
-
-        if ($hint === null) {
-            return [];
-        }
-
-        return [
-            RuleErrorBuilder::message(
-                sprintf(
-                    'Return type mixed of the %s can be narrowed to %s. Declare it, PhpStorm reports "Type can be ' .
-                    'narrowed to \'%s\'".',
-                    $function instanceof ArrowFunction ? 'arrow function' : 'closure',
-                    $hint,
-                    $hint
-                )
-            )->line($function->getStartLine())->identifier('infrangible.narrowableMixedClosureReturnType')->build()
-        ];
-    }
-
-    /**
-     * Checks if the function declares the native return type mixed and does not suppress the inspection.
-     *
-     * @param ArrowFunction|Closure $function
-     *
-     * @return bool
-     */
-    private function isDeclaredMixed(ArrowFunction|Closure $function): bool
-    {
-        $returnType = $function->returnType;
-        $docComment = $function->getDocComment();
-
-        return $returnType instanceof Identifier &&
-            $returnType->toLowerString() === 'mixed' &&
-            ($docComment === null ||
-                ! str_contains($docComment->getText(), NarrowableMixedReturnTypeCollector::INSPECTION));
+        return $this->getNarrowableErrors($node->getClosureExpr(), $this->getClosureReturnType($node));
     }
 
     /**
