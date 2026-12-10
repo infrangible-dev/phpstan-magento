@@ -130,11 +130,13 @@ class NarrowableMixedReturnTypeCollector implements Collector
     /**
      * Returns the native type that PHP 8.1 can declare for the type, null if there is none narrower than mixed.
      *
+     * Also used by NarrowableMixedClosureReturnTypeRule.
+     *
      * @param Type $type
      *
      * @return string|null
      */
-    private function getTypeHint(Type $type): ?string
+    public function getTypeHint(Type $type): ?string
     {
         $members = [];
         $nullable = false;

@@ -173,6 +173,9 @@ Each rule reports what a PhpStorm inspection reports, with the message of PhpSto
   'int'"; not for methods that a subclass in the analysed code overrides, values of unknown type, `$this` and template
   types; a method that can end without return also returns null; keep `mixed` with
   `@noinspection PhpMixedReturnTypeCanBeReducedInspection`)
+- `NarrowableMixedClosureReturnTypeRule`: the same for closures and arrow functions with the native return type
+  `mixed`, like `fn(string $key): mixed => $key === 'a' ? [] : null` ("Type can be narrowed to '?array'"; keep
+  `mixed` with the same `@noinspection` in a docblock of the closure)
 
 `PhpStormThrowTypeExtension` adds the checked exceptions that the PHP stubs of PhpStorm declare to PHP's functions and
 methods, for example `DOMException` of `DOMDocument::saveXML()`, so that missing `@throws` tags are reported as in
